@@ -1,6 +1,6 @@
 import './board.css'
 import Piece from '@chessire/pieces';
-import moveSound from '../Audios/freesound_community-ficha-de-ajedrez-34722.mp3';
+import moveSound from '../../Audios/freesound_community-ficha-de-ajedrez-34722.mp3';
 import type { ComponentType } from 'react';
 import { useState } from 'react';
 import isValidMove from './isValidMove';
