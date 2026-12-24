@@ -1,5 +1,6 @@
 import './board.css'
 import Piece from '@chessire/pieces';
+import moveSound from '../Audios/freesound_community-ficha-de-ajedrez-34722.mp3';
 import type { ComponentType } from 'react';
 import { useState } from 'react';
 import isValidMove from './isValidMove';
@@ -66,7 +67,7 @@ export default function Board() {
                             to: i
                         });
                         if (result) {
-                            const audio = new Audio('/src/Audios/freesound_community-ficha-de-ajedrez-34722.mp3')
+                            const audio = new Audio(moveSound)
                             audio.play()
                         }
                         if (result === false) {
