@@ -1,10 +1,13 @@
 import './board.css'
 import Piece from '@chessire/pieces';
+import type { ComponentType } from 'react';
 import { useState } from 'react';
 import isValidMove from './isValidMove';
-
-type PieceCode = 'wP' | 'wR' | 'wN' | 'wB' | 'wQ' | 'wK' | 'bP' | 'bR' | 'bN' | 'bB' | 'bQ' | 'bK';
-
+const ChessPiece = Piece as unknown as ComponentType<{
+    piece: string;
+    color: 'white' | 'black';
+    width: number;
+}>;
 export default function Board() {
     const [selected, setSelected] = useState<number | null>(null)
     const [possibleMoves, setPossibleMoves] = useState<number[]>([]);
@@ -64,7 +67,7 @@ export default function Board() {
                         });
                         if (result) {
                             const audio = new Audio('/src/Audios/freesound_community-ficha-de-ajedrez-34722.mp3')
-                            audio.play()    
+                            audio.play()
                         }
                         if (result === false) {
                             setError(i);
@@ -90,8 +93,11 @@ export default function Board() {
                         }
                     }} className={`square ${(Math.floor(i / 8) + i) % 2 === 0 ? 'dark' : 'light'
                         } ${possibleMoves.includes(i) ? 'possible' : ''} ${error === i ? 'error' : ''}`}>
-                        {p && <Piece piece={p.toUpperCase() as any}
-                            color={p === p.toUpperCase() ? 'white' : 'black'} width={50} />}
+                        {p && <ChessPiece
+                            piece={p.toUpperCase()}
+                            color={p === p.toUpperCase() ? 'white' : 'black'}
+                            width={50}
+                        />}
 
                     </div>
                 ))}
