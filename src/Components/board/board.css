@@ -1,0 +1,55 @@
+.boardInitial {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+}
+
+.boardInitial .square {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.boardInitial .square svg {
+  width: 80%;
+  height: 80%;
+}
+
+.boardInitial .square.dark {
+  background-color: #769656;
+}
+
+.boardInitial .square.light {
+  background-color: #eeeed2;
+}
+
+.boardInitial .square.light:hover {
+  background-color: #e2e2cc;
+
+}
+.boardInitial .square.dark:hover {
+  background-color: #617e44;
+
+}
+
+.square.possible::after {
+    content: '';
+    width: 20px;
+    height: 20px;
+    background: #5558;
+    border-radius: 50%;
+    position: absolute;
+}
+
+.square.error {
+    background: #ff5555 !important;
+}
