@@ -97,7 +97,7 @@ export default function Board() {
                             piece={p.toUpperCase()}
                             color={p === p.toUpperCase() ? 'white' : 'black'}
                             width={50}
-                        />}
+                        />} 
 
                     </div>
                 ))}
