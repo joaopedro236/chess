@@ -6,7 +6,9 @@ import type { ComponentType } from 'react'
 import stockFishRequisition from '../../Requisitions/stockFish'
 import { useState, useEffect } from 'react'
 import isValidMove from './isValidMove'
+
 type PieceType = 'p' | 'r' | 'n' | 'b' | 'q' | 'k' | 'P' | 'R' | 'N' | 'B' | 'Q' | 'K' | ''
+
 type Props = {
     level: number
     playerColor: 'white' | 'black'
@@ -22,9 +24,7 @@ export default function Board({ level, playerColor }: Props) {
     const [selected, setSelected] = useState<number | null>(null)
     const [possibleMoves, setPossibleMoves] = useState<number[]>([])
     const [error, setError] = useState<number | null>(null)
-    const [castling, setCastling] = useState<[boolean, boolean, boolean, boolean]>([
-    true, true, true, true
-])
+    const [castling, setCastling] = useState<[boolean, boolean, boolean, boolean]>([true, true, true, true])
     const [turn, setTurn] = useState<'white' | 'black'>('white')
     const [moves, setMoves] = useState<string[]>([])
     const [loading, setLoading] = useState(false)
@@ -32,16 +32,39 @@ export default function Board({ level, playerColor }: Props) {
     const [promotionColor, setPromotionColor] = useState<'white' | 'black'>('white')
     const [pendingMove, setPendingMove] = useState<{ from: number; to: number } | null>(null)
     const [board, setBoard] = useState<PieceType[]>([
-    'r','n','b','q','k','b','n','r',
-    'p','p','p','p','p','p','p','p',
-    '','','','','','','','',
-    '','','','','','','','',
-    '','','','','','','','',
-    '','','','','','','','',
-    'P','P','P','P','P','P','P','P',
-    'R','N','B','Q','K','B','N','R'
-])
-    async function playBot(currentMoves: string[], currentBoard: PieceType[]) {
+        'r','n','b','q','k','b','n','r',
+        'p','p','p','p','p','p','p','p',
+        '','','','','','','','',
+        '','','','','','','','',
+        '','','','','','','','',
+        '','','','','','','','',
+        'P','P','P','P','P','P','P','P',
+        'R','N','B','Q','K','B','N','R'
+    ])
+
+    function updateCastling(
+        current: [boolean, boolean, boolean, boolean],
+        piece: PieceType,
+        from: number,
+        to: number,
+        captured: PieceType
+    ): [boolean, boolean, boolean, boolean] {
+        const next = [...current] as [boolean, boolean, boolean, boolean]
+        const rookRights: Record<number, number> = { 63: 0, 56: 1, 7: 2, 0: 3 }
+
+        if (piece === 'K') next[0] = next[1] = false
+        if (piece === 'k') next[2] = next[3] = false
+        if (piece.toLowerCase() === 'r' && from in rookRights) next[rookRights[from]] = false
+        if (captured.toLowerCase() === 'r' && to in rookRights) next[rookRights[to]] = false
+
+        return next
+    }
+
+    async function playBot(
+        currentMoves: string[],
+        currentBoard: PieceType[],
+        currentCastling: [boolean, boolean, boolean, boolean] = castling
+    ) {
         setLoading(true)
 
         try {
@@ -65,6 +88,7 @@ export default function Board({ level, playerColor }: Props) {
             if (!movingPiece) return
 
             const movingColor = movingPiece === movingPiece.toUpperCase() ? 'white' : 'black'
+            const nextCastling = updateCastling(currentCastling, movingPiece, fromIndex, toIndex, currentBoard[toIndex])
 
             nextBoard[toIndex] = movingPiece
             nextBoard[fromIndex] = ''
@@ -86,13 +110,13 @@ export default function Board({ level, playerColor }: Props) {
 
             if (bestMove[4]) {
                 const promoted = bestMove[4].toLowerCase() as PieceType
-
                 nextBoard[toIndex] = movingColor === 'white'
                     ? promoted.toUpperCase() as PieceType
                     : promoted
             }
 
             setBoard(nextBoard)
+            setCastling(nextCastling)
             setMoves([...currentMoves, bestMove])
             setTurn(playerColor)
         } catch (error) {
@@ -231,6 +255,7 @@ export default function Board({ level, playerColor }: Props) {
                             const piece = nextBoard[selected]
                             const fromRow = Math.floor(selected / 8)
                             const toRow = Math.floor(i / 8)
+                            const nextCastling = updateCastling(castling, piece, selected, i, board[i])
 
                             if (
                                 piece.toLowerCase() === 'k' &&
@@ -262,12 +287,13 @@ export default function Board({ level, playerColor }: Props) {
                             const nextMoves = [...moves, move]
 
                             setBoard(nextBoard)
+                            setCastling(nextCastling)
                             setMoves(nextMoves)
                             setTurn(playerColor === 'white' ? 'black' : 'white')
                             setSelected(null)
                             setPossibleMoves([])
 
-                            playBot(nextMoves, nextBoard)
+                            playBot(nextMoves, nextBoard, nextCastling)
                         }}
                         className={`square ${(Math.floor(i / 8) + i) % 2 === 0 ? 'dark' : 'light'} ${possibleMoves.includes(i) ? 'possible' : ''} ${error === i ? 'error' : ''}`}
                     >
