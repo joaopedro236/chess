@@ -69,6 +69,7 @@ export default function Board({ level, playerColor }: Props) {
     }, []);
     return (
         <>
+        <div className="boardContainer">
             <div className="boardInitial " >
                 {board.map((p, i) => (
                     <div key={i} onClick={() => {
@@ -158,6 +159,7 @@ export default function Board({ level, playerColor }: Props) {
 
                     </div>
                 ))}
+            </div>
             <p>{loading ? 'Stockfish pensando...' : `Sua vez: ${turn}`}</p>
             </div>
         </>
