@@ -6,7 +6,7 @@ import type { ComponentType } from 'react'
 import stockFishRequisition from '../../Requisitions/stockFish'
 import { useState, useEffect } from 'react'
 import isValidMove from './isValidMove'
-
+type PieceType = 'p' | 'r' | 'n' | 'b' | 'q' | 'k' | 'P' | 'R' | 'N' | 'B' | 'Q' | 'K' | ''
 type Props = {
     level: number
     playerColor: 'white' | 'black'
@@ -28,18 +28,8 @@ export default function Board({ level, playerColor }: Props) {
     const [promotion, setPromotion] = useState<number | null>(null)
     const [promotionColor, setPromotionColor] = useState<'white' | 'black'>('white')
     const [pendingMove, setPendingMove] = useState<{ from: number; to: number } | null>(null)
-    const [board, setBoard] = useState<string[]>([
-        'r', 'n', 'b', 'q', 'k', 'b', 'n', 'r',
-        'p', 'p', 'p', 'p', 'p', 'p', 'p', 'p',
-        '', '', '', '', '', '', '', '',
-        '', '', '', '', '', '', '', '',
-        '', '', '', '', '', '', '', '',
-        '', '', '', '', '', '', '', '',
-        'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P',
-        'R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'
-    ])
-
-    async function playBot(currentMoves: string[], currentBoard: string[]) {
+    const [board, setBoard] = useState<PieceType[]>([])
+    async function playBot(currentMoves: string[], currentBoard: PieceType[]) {
         setLoading(true)
 
         try {
@@ -83,9 +73,10 @@ export default function Board({ level, playerColor }: Props) {
             }
 
             if (bestMove[4]) {
-                const promoted = bestMove[4].toLowerCase()
+                const promoted = bestMove[4].toLowerCase() as PieceType
+
                 nextBoard[toIndex] = movingColor === 'white'
-                    ? promoted.toUpperCase()
+                    ? promoted.toUpperCase() as PieceType
                     : promoted
             }
 
@@ -103,9 +94,11 @@ export default function Board({ level, playerColor }: Props) {
         if (!pendingMove) return
 
         const { from, to } = pendingMove
-        const piece = promotionColor === 'white'
-            ? type.toUpperCase()
-            : type.toLowerCase()
+        const piece = (
+            promotionColor === 'white'
+                ? type.toUpperCase()
+                : type.toLowerCase()
+        ) as PieceType
 
         const nextBoard = [...board]
         nextBoard[from] = ''
