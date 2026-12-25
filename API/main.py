@@ -14,10 +14,8 @@ load_dotenv()
 
 app = FastAPI()
 
-
-raw_urls = os.getenv("FRONTEND_URLS")
-origins = [u.strip() for u in raw_urls.split(",")] if raw_urls else []
-
+raw_urls = os.getenv("FRONTEND_URLS", "")
+origins = [u.strip() for u in raw_urls.split(",") if u.strip()]
 
 app.add_middleware(
     CORSMiddleware,
