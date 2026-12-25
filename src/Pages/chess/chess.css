@@ -1,0 +1,7 @@
+.Chess {
+    display: flex;
+    align-items: center;
+    min-height: calc(100vh - 150px);
+    justify-content: center;
+    width: 100%;
+}

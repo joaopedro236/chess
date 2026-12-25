@@ -1,0 +1,122 @@
+
+.Bot {
+    max-width: 1100px;
+    width: 100%;
+    margin: 15px auto;
+    padding: 15px;
+    color: #e5e7eb;
+    font-family: 'Poppins', sans-serif;
+
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 12px;
+}
+
+.Bot header {
+    grid-column: 1 / -1;
+    margin-bottom: 5px;
+}
+
+.Bot header h1,
+.Bot > h1 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0;
+    color: #e5e7eb;
+}
+
+.Bot header h1::after {
+    content: "";
+    display: block;
+    width: 35px;
+    height: 2px;
+    margin-top: 8px;
+    background: #818cf8;
+    border-radius: 5px;
+}
+
+.Bot > div {
+    padding: 10px;
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.Bot > div:hover {
+    border-color: #6366f1;
+    transform: translateY(-3px);
+}
+
+.Bot > div img {
+    width: 65px;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.Bot > div p {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #a1a1aa;
+}
+
+.Bot > h1 {
+    grid-column: 1 / -1;
+    margin-top: 15px;
+}
+
+.Bot > button {
+    padding: 10px 20px;
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 8px;
+    color: #e5e7eb;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.Bot > button:hover {
+    background: #27272a;
+    border-color: #818cf8;
+    color: #a5b4fc;
+}
+
+.Bot > button:last-child {
+    grid-column: 1 / -1;
+    background: #6366f1;
+    border-color: #6366f1;
+    color: white;
+    padding: 12px;
+    margin-top: 8px;
+}
+
+.Bot > button:last-child:hover {
+    background: #4f46e5;
+    border-color: #4f46e5;
+}
+
+@media (max-width: 600px) {
+    .Bot {
+        padding: 10px;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+    }
+
+    .Bot > div {
+        padding: 7px;
+    }
+
+    .Bot > div img {
+        width: 50px;
+        height: 50px;
+    }
+}

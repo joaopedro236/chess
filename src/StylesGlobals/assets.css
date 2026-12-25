@@ -1,6 +1,14 @@
 body {
-    color: black;
+    color: white;
+    font-family: sans-serif;
     width: 100%;
     min-height: 100vh;
     background: var(--bg-primary);
+    padding-top: 15px;
+}
+p {
+    font-size: 13.5px;
+}
+h1 {
+    font-size: 25px;
 }
