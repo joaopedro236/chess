@@ -14,8 +14,7 @@
     {
       "source": "/api/(.*)",
       "destination": {
-        "service": "api",
-        "path": "/$1"
+        "service": "api"
       }
     },
     {
