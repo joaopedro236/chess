@@ -1,251 +1,303 @@
-interface BoardProps {
-    board: string[];
-    from: number;
-    to: number;
+
+type Color = 'white' | 'black'
+type Piece = 'p' | 'r' | 'n' | 'b' | 'q' | 'k' | 'P' | 'R' | 'N' | 'B' | 'Q' | 'K' | ''
+type State = {
+  board: Piece[]
+  turn: Color
+  castling: [boolean, boolean, boolean, boolean]
+  enPassant: number | null
+  halfMove: number
+  history: string[]
 }
 
-export default function isValidMove({ board, from, to }: BoardProps): boolean | string {
-    if (
-        board.length !== 64 ||
-        from < 0 || from >= 64 ||
-        to < 0 || to >= 64 ||
-        from === to
-    ) return false;
+const color = (p: Piece): Color | null =>
+  !p ? null : p === p.toUpperCase() ? 'white' : 'black'
 
-    const piece = board[from];
-    const target = board[to];
+const enemy = (c: Color): Color =>
+  c === 'white' ? 'black' : 'white'
 
-    if (!piece) return false;
+const inside = (r: number, c: number) =>
+  r >= 0 && r < 8 && c >= 0 && c < 8
 
-    const color = piece === piece.toUpperCase() ? 'white' : 'black';
-    const enemy = color === 'white' ? 'black' : 'white';
-    const type = piece.toLowerCase();
+function attacked(board: Piece[], sq: number, by: Color): boolean {
+  const r = Math.floor(sq / 8)
+  const c = sq % 8
+  const pr = r + (by === 'white' ? 1 : -1)
 
-    if (target) {
-        const targetColor = target === target.toUpperCase() ? 'white' : 'black';
-        if (targetColor === color || target.toLowerCase() === 'k') return false;
+  for (const dc of [-1, 1]) {
+    if (inside(pr, c + dc)) {
+      const p = board[pr * 8 + c + dc]
+      if (p.toLowerCase() === 'p' && color(p) === by) return true
     }
+  }
 
-    const rowFrom = Math.floor(from / 8);
-    const colFrom = from % 8;
-    const rowTo = Math.floor(to / 8);
-    const colTo = to % 8;
+  for (const [dr, dc] of [
+    [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+    [1, -2], [1, 2], [2, -1], [2, 1]
+  ]) {
+    const nr = r + dr
+    const nc = c + dc
+    if (inside(nr, nc)) {
+      const p = board[nr * 8 + nc]
+      if (p.toLowerCase() === 'n' && color(p) === by) return true
+    }
+  }
 
-    const rowDiff = rowTo - rowFrom;
-    const colDiff = colTo - colFrom;
-    const absRow = Math.abs(rowDiff);
-    const absCol = Math.abs(colDiff);
+  const dirs = [
+    [-1, 0], [1, 0], [0, -1], [0, 1],
+    [-1, -1], [-1, 1], [1, -1], [1, 1]
+  ]
 
-    const direction = color === 'white' ? -1 : 1;
+  for (let i = 0; i < 8; i++) {
+    const [dr, dc] = dirs[i]
 
-    if (type === 'p') {
-        const startRow = color === 'white' ? 6 : 1;
+    for (let d = 1; d < 8; d++) {
+      const nr = r + dr * d
+      const nc = c + dc * d
+      if (!inside(nr, nc)) break
 
-        if (colDiff === 0 && !target) {
-            if (rowDiff !== direction) {
-                if (
-                    rowFrom !== startRow ||
-                    rowDiff !== direction * 2 ||
-                    board[from + direction * 8]
-                ) return false;
-            }
-        } else if (
-            absCol !== 1 ||
-            rowDiff !== direction ||
-            !target
-        ) return false;
+      const p = board[nr * 8 + nc]
+      if (!p) continue
 
-    } else if (type === 'n') {
-        if (!(
-            (absRow === 2 && absCol === 1) ||
-            (absRow === 1 && absCol === 2)
-        )) return false;
-
-    } else if (type === 'k') {
-        if (absRow > 1 || absCol > 1) return false;
-
-    } else {
-        if (type === 'r' && rowDiff !== 0 && colDiff !== 0) return false;
-        if (type === 'b' && absRow !== absCol) return false;
-
+      if (color(p) === by) {
+        const t = p.toLowerCase()
         if (
-            type === 'q' &&
-            rowDiff !== 0 &&
-            colDiff !== 0 &&
-            absRow !== absCol
-        ) return false;
-
-        if (!['r', 'b', 'q'].includes(type)) return false;
-
-        const stepRow = Math.sign(rowDiff);
-        const stepCol = Math.sign(colDiff);
-
-        let row = rowFrom + stepRow;
-        let col = colFrom + stepCol;
-
-        while (row !== rowTo || col !== colTo) {
-            if (board[row * 8 + col]) return false;
-            row += stepRow;
-            col += stepCol;
-        }
+          (d === 1 && t === 'k') ||
+          (i < 4 && t === 'r') ||
+          (i >= 4 && t === 'b') ||
+          t === 'q'
+        ) return true
+      }
+      break
     }
+  }
 
-    const nextBoard = [...board];
-    nextBoard[from] = '';
-    nextBoard[to] = piece;
+  return false
+}
 
-    const king = color === 'white' ? 'K' : 'k';
-    const kingPosition = nextBoard.indexOf(king);
+function inCheck(board: Piece[], side: Color): boolean {
+  const king = board.findIndex(
+    p => p.toLowerCase() === 'k' && color(p) === side
+  )
+  return king < 0 || attacked(board, king, enemy(side))
+}
 
-    if (kingPosition === -1) return false;
+function move(state: State, from: number, to: number, promotion: Piece = 'q') {
+  const b = [...state.board]
+  const p = b[from]
+  const target = b[to]
+  const side = state.turn
 
-    function isAttacked(square: number, byColor: string, currentBoard: string[]) {
-        const kr = Math.floor(square / 8);
-        const kc = square % 8;
+  if (!p || color(p) !== side || color(target) === side || from === to) return null
 
-        for (let i = 0; i < 64; i++) {
-            const p = currentBoard[i];
-            if (!p) continue;
+  const t = p.toLowerCase()
+  const fr = Math.floor(from / 8)
+  const fc = from % 8
+  const tr = Math.floor(to / 8)
+  const tc = to % 8
+  const dr = tr - fr
+  const dc = tc - fc
+  let special = ''
 
-            const c = p === p.toUpperCase() ? 'white' : 'black';
-            if (c !== byColor) continue;
+  if (t === 'p') {
+    const dir = side === 'white' ? -1 : 1
+    const start = side === 'white' ? 6 : 1
+    const last = side === 'white' ? 0 : 7
 
-            const t = p.toLowerCase();
-            const r = Math.floor(i / 8);
-            const col = i % 8;
-            const rd = kr - r;
-            const cd = kc - col;
-            const ar = Math.abs(rd);
-            const ac = Math.abs(cd);
+    if (dc === 0 && dr === dir && !target) {
+    } else if (dc === 0 && dr === dir * 2 && fr === start && !target && !b[from + dir * 8]) {
+    } else if (Math.abs(dc) === 1 && dr === dir && target && color(target) === enemy(side)) {
+    } else if (Math.abs(dc) === 1 && dr === dir && to === state.enPassant) {
+      const captured = to - dir * 8
+      if (b[captured].toLowerCase() !== 'p' || color(b[captured]) !== enemy(side)) return null
+      b[captured] = ''
+      special = 'en-passant'
+    } else return null
 
-            if (t === 'p' && rd === (byColor === 'white' ? -1 : 1) && ac === 1) return true;
-            if (t === 'n' && ((ar === 2 && ac === 1) || (ar === 1 && ac === 2))) return true;
-            if (t === 'k' && ar <= 1 && ac <= 1) return true;
+    if (tr === last) {
+      if (!['q', 'r', 'b', 'n'].includes(promotion.toLowerCase())) return null
+      const promoted = promotion.toLowerCase()
+      b[to] = side === 'white' ? promoted.toUpperCase() as Piece : promoted as Piece
+      special = 'promotion'
+    } else if (promotion.toLowerCase() !== 'q') return null
+  } else if (t === 'n') {
+    if (!((Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2))) return null
+  } else if (t === 'b' || t === 'r' || t === 'q') {
+    const diagonal = Math.abs(dr) === Math.abs(dc)
+    const straight = dr === 0 || dc === 0
 
-            let valid = false;
+    if ((t === 'b' && !diagonal) || (t === 'r' && !straight) || (t === 'q' && !diagonal && !straight)) return null
 
-            if (t === 'r' || t === 'q') {
-                valid = rd === 0 || cd === 0;
-            }
+    const sr = Math.sign(dr)
+    const sc = Math.sign(dc)
 
-            if (t === 'b' || t === 'q') {
-                valid = valid || (ar === ac && ar !== 0);
-            }
-
-            if (valid) {
-                const sr = Math.sign(rd);
-                const sc = Math.sign(cd);
-                let rr = r + sr;
-                let cc = col + sc;
-
-                while (rr !== kr || cc !== kc) {
-                    if (currentBoard[rr * 8 + cc]) {
-                        valid = false;
-                        break;
-                    }
-                    rr += sr;
-                    cc += sc;
-                }
-
-                if (valid) return true;
-            }
-        }
-
-        return false;
+    for (let r = fr + sr, c = fc + sc; r !== tr || c !== tc; r += sr, c += sc) {
+      if (b[r * 8 + c]) return null
     }
+  } else if (t === 'k') {
+    if (Math.max(Math.abs(dr), Math.abs(dc)) === 1) {
+    } else if (dr === 0 && Math.abs(dc) === 2) {
+      const home = side === 'white' ? 60 : 4
+      const kingSide = dc === 2
+      const rookFrom = side === 'white' ? kingSide ? 63 : 56 : kingSide ? 7 : 0
+      const right = side === 'white' ? state.castling[kingSide ? 0 : 1] : state.castling[kingSide ? 2 : 3]
+      const rookTo = kingSide ? from + 1 : from - 1
 
-    if (isAttacked(kingPosition, enemy, nextBoard)) return false;
+      if (from !== home || !right || b[rookFrom].toLowerCase() !== 'r' || color(b[rookFrom]) !== side) return null
 
-    function hasLegalMove(currentBoard: string[], currentColor: string): boolean {
-        for (let i = 0; i < 64; i++) {
-            const p = currentBoard[i];
-            if (!p) continue;
+      const squares = kingSide ? [from + 1, from + 2] : [from - 1, from - 2, from - 3]
+      if (squares.some(s => b[s])) return null
+      if (attacked(b, from, enemy(side)) || attacked(b, from + Math.sign(dc), enemy(side)) || attacked(b, to, enemy(side))) return null
 
-            const c = p === p.toUpperCase() ? 'white' : 'black';
-            if (c !== currentColor) continue;
+      b[rookTo] = b[rookFrom]
+      b[rookFrom] = ''
+      special = 'castle'
+    } else return null
+  }
 
-            for (let j = 0; j < 64; j++) {
-                if (i === j) continue;
+  if (special !== 'castle') {
+    b[from] = ''
+    if (special !== 'promotion') b[to] = p
+  }
 
-                const targetPiece = currentBoard[j];
+  if (inCheck(b, side)) return null
 
-                if (targetPiece) {
-                    const targetColor = targetPiece === targetPiece.toUpperCase() ? 'white' : 'black';
-                    if (targetColor === currentColor || targetPiece.toLowerCase() === 'k') continue;
-                }
+  const rights = [...state.castling] as State['castling']
 
-                const r1 = Math.floor(i / 8);
-                const c1 = i % 8;
-                const r2 = Math.floor(j / 8);
-                const c2 = j % 8;
-                const rd = r2 - r1;
-                const cd = c2 - c1;
-                const ar = Math.abs(rd);
-                const ac = Math.abs(cd);
-                const t = p.toLowerCase();
-                let valid = false;
+  if (t === 'k') {
+    if (side === 'white') rights[0] = rights[1] = false
+    else rights[2] = rights[3] = false
+  }
 
-                if (t === 'p') {
-                    const dir = currentColor === 'white' ? -1 : 1;
-                    const start = currentColor === 'white' ? 6 : 1;
+  const rookRights: Record<number, number> = { 63: 0, 56: 1, 7: 2, 0: 3 }
+  if (t === 'r' && from in rookRights) rights[rookRights[from]] = false
+  if (target.toLowerCase() === 'r' && to in rookRights) rights[rookRights[to]] = false
 
-                    valid =
-                        (!cd && !targetPiece && (rd === dir ||
-                        (r1 === start && rd === dir * 2 && !currentBoard[i + dir * 8]))) ||
-                        (ac === 1 && rd === dir && !!targetPiece);
-                } else if (t === 'n') {
-                    valid = (ar === 2 && ac === 1) || (ar === 1 && ac === 2);
-                } else if (t === 'k') {
-                    valid = ar <= 1 && ac <= 1;
-                } else if (t === 'r') {
-                    valid = rd === 0 || cd === 0;
-                } else if (t === 'b') {
-                    valid = ar === ac && ar !== 0;
-                } else if (t === 'q') {
-                    valid = rd === 0 || cd === 0 || (ar === ac && ar !== 0);
-                }
+  const next: State = {
+    board: b,
+    turn: enemy(side),
+    castling: rights,
+    enPassant: t === 'p' && Math.abs(to - from) === 16 ? (from + to) / 2 : null,
+    halfMove: t === 'p' || target || special === 'en-passant' ? 0 : state.halfMove + 1,
+    history: [...state.history]
+  }
 
-                if (!valid) continue;
+  const key = `${b.join('')}:${next.turn}:${rights.join('')}:${next.enPassant ?? '-'}`
+  next.history.push(key)
 
-                if (['r', 'b', 'q'].includes(t)) {
-                    const sr = Math.sign(rd);
-                    const sc = Math.sign(cd);
-                    let rr = r1 + sr;
-                    let cc = c1 + sc;
-                    let blocked = false;
+  const legal = hasLegalMove(next)
+  const check = inCheck(b, next.turn)
 
-                    while (rr !== r2 || cc !== c2) {
-                        if (currentBoard[rr * 8 + cc]) {
-                            blocked = true;
-                            break;
-                        }
-                        rr += sr;
-                        cc += sc;
-                    }
+  if (!legal) return {
+    state: next,
+    status: check ? 'checkmate' : 'draw',
+    reason: check ? 'checkmate' : 'stalemate'
+  }
 
-                    if (blocked) continue;
-                }
+  if (next.history.filter(x => x === key).length >= 3) {
+    return { state: next, status: 'draw', reason: 'threefold-repetition' }
+  }
 
-                const simulated = [...currentBoard];
-                simulated[i] = '';
-                simulated[j] = p;
+  if (next.halfMove >= 100) {
+    return { state: next, status: 'draw', reason: 'fifty-move-rule' }
+  }
 
-                const kingPiece = currentColor === 'white' ? 'K' : 'k';
-                const kp = simulated.indexOf(kingPiece);
+  if (insufficient(b)) {
+    return { state: next, status: 'draw', reason: 'insufficient-material' }
+  }
 
-                if (kp !== -1 && !isAttacked(kp, currentColor === 'white' ? 'black' : 'white', simulated)) {
-                    
-                    return true;
-                }
-            }
-        }
+  return { state: next, special, status: check ? 'check' : undefined }
+}
 
-        return false;
+function hasLegalMove(state: State): boolean {
+  for (let from = 0; from < 64; from++) {
+    if (color(state.board[from]) !== state.turn) continue
+
+    for (let to = 0; to < 64; to++) {
+      const result = moveCandidate(state, from, to)
+      if (result && !inCheck(result, state.turn)) return true
     }
+  }
+  return false
+}
 
-    if (!hasLegalMove(nextBoard, enemy)) {
-        return `wins ${color}`;
+function moveCandidate(state: State, from: number, to: number): Piece[] | null {
+  const b = [...state.board]
+  const p = b[from]
+  if (!p || color(p) !== state.turn || color(b[to]) === state.turn) return null
+
+  const t = p.toLowerCase()
+  const fr = Math.floor(from / 8)
+  const fc = from % 8
+  const tr = Math.floor(to / 8)
+  const tc = to % 8
+  const dr = tr - fr
+  const dc = tc - fc
+
+  if (t === 'p') {
+    const dir = state.turn === 'white' ? -1 : 1
+    const start = state.turn === 'white' ? 6 : 1
+
+    if (dc === 0 && dr === dir && !b[to]) {
+    } else if (dc === 0 && dr === dir * 2 && fr === start && !b[to] && !b[from + dir * 8]) {
+    } else if (Math.abs(dc) === 1 && dr === dir && color(b[to]) === enemy(state.turn)) {
+    } else if (Math.abs(dc) === 1 && dr === dir && to === state.enPassant) {
+      b[to - dir * 8] = ''
+    } else return null
+  } else if (t === 'n') {
+    if (!((Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2))) return null
+  } else if (t === 'k') {
+    if (Math.max(Math.abs(dr), Math.abs(dc)) > 1) return null
+  } else {
+    const diagonal = Math.abs(dr) === Math.abs(dc)
+    const straight = dr === 0 || dc === 0
+    if ((t === 'b' && !diagonal) || (t === 'r' && !straight) || (t === 'q' && !diagonal && !straight)) return null
+
+    const sr = Math.sign(dr)
+    const sc = Math.sign(dc)
+    for (let r = fr + sr, c = fc + sc; r !== tr || c !== tc; r += sr, c += sc) {
+      if (b[r * 8 + c]) return null
     }
+  }
 
-    return true;
+  b[from] = ''
+  b[to] = tr === 0 || tr === 7 && t === 'p'
+    ? state.turn === 'white' ? 'Q' : 'q'
+    : p
+
+  return b
+}
+
+function insufficient(board: Piece[]): boolean {
+  const pieces = board.filter(Boolean)
+  const other = pieces.filter(p => p.toLowerCase() !== 'k')
+
+  if (!other.length) return true
+  if (other.length === 1 && ['b', 'n'].includes(other[0].toLowerCase())) return true
+
+  if (other.every(p => p.toLowerCase() === 'b')) {
+    const colors = board
+      .map((p, i) => p.toLowerCase() === 'b' ? (Math.floor(i / 8) + i % 8) % 2 : null)
+      .filter(x => x !== null)
+
+    return colors.every(x => x === colors[0])
+  }
+
+  return false
+}
+
+export default function isValidMove({ board, from, to }: { board: Piece[]; from: number; to: number }) {
+  const white = board.some(p => p === 'K' || p === 'P' || p === 'R' || p === 'N' || p === 'B' || p === 'Q')
+  const state: State = {
+    board,
+    turn: white ? 'white' : 'black',
+    castling: [false, false, false, false],
+    enPassant: null,
+    halfMove: 0,
+    history: []
+  }
+
+  const result = move(state, from, to)
+  if (!result) return false
+  return true
 }
