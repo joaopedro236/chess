@@ -158,8 +158,8 @@ export default function Board({ level, playerColor }: Props) {
 
                     </div>
                 ))}
-            </div>
             <p>{loading ? 'Stockfish pensando...' : `Sua vez: ${turn}`}</p>
+            </div>
         </>
     )
 }
