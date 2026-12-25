@@ -11,8 +11,11 @@ import os
 from dotenv import load_dotenv
 
 load_dotenv()
-
-app = FastAPI()
+app = FastAPI(
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json"
+)
 
 raw_urls = os.getenv("FRONTEND_URLS", "")
 origins = [u.strip() for u in raw_urls.split(",") if u.strip()]
@@ -50,9 +53,4 @@ async def rate_limit_middleware(request: Request, call_next):
 
     return await call_next(request)
 
-
-
-
-
-
-app.include_router(stockfish)
+app.include_router(stockfish, prefix="/api")
