@@ -28,7 +28,16 @@ export default function Board({ level, playerColor }: Props) {
     const [promotion, setPromotion] = useState<number | null>(null)
     const [promotionColor, setPromotionColor] = useState<'white' | 'black'>('white')
     const [pendingMove, setPendingMove] = useState<{ from: number; to: number } | null>(null)
-    const [board, setBoard] = useState<PieceType[]>([])
+    const [board, setBoard] = useState<PieceType[]>([
+    'r','n','b','q','k','b','n','r',
+    'p','p','p','p','p','p','p','p',
+    '','','','','','','','',
+    '','','','','','','','',
+    '','','','','','','','',
+    '','','','','','','','',
+    'P','P','P','P','P','P','P','P',
+    'R','N','B','Q','K','B','N','R'
+])
     async function playBot(currentMoves: string[], currentBoard: PieceType[]) {
         setLoading(true)
 
