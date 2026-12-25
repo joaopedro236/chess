@@ -3,20 +3,23 @@ import Piece from '@chessire/pieces';
 import moveSound from '../../Audios/freesound_community-ficha-de-ajedrez-34722.mp3';
 import type { ComponentType } from 'react';
 import stockFishRequisition from '../../Requisitions/stockFish';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import isValidMove from './isValidMove';
+type Props = {
+    level: number;
+    playerColor: 'white' | 'black';
+}
 const ChessPiece = Piece as unknown as ComponentType<{
     piece: string;
     color: 'white' | 'black';
     width: number;
 }>;
-export default function Board() {
+export default function Board({ level, playerColor }: Props) {
     const [selected, setSelected] = useState<number | null>(null)
     const [possibleMoves, setPossibleMoves] = useState<number[]>([]);
     const [error, setError] = useState<number | null>(null);
     const [turn, setTurn] = useState<'white' | 'black'>('white');
     const [moves, setMoves] = useState<string[]>([]);
-    const [level] = useState(10);
     const [loading, setLoading] = useState(false);
     const [board, setBoard] = useState<string[]>([
         'r', 'n', 'b', 'q', 'k', 'b', 'n', 'r',
@@ -51,7 +54,7 @@ export default function Board() {
 
             setBoard(nextBoard);
             setMoves(currentMoves.concat(response.best_move));
-            setTurn('white');
+            setTurn(playerColor);
 
         } catch (error) {
             console.error(error);
@@ -59,12 +62,17 @@ export default function Board() {
             setLoading(false);
         }
     }
+    useEffect(() => {
+        if (playerColor === 'black') {
+            playBot([], board);
+        }
+    }, []);
     return (
         <>
             <div className="boardInitial " >
                 {board.map((p, i) => (
                     <div key={i} onClick={() => {
-                        if (loading || turn === 'black') return;
+                        if (loading || turn !== playerColor) return;
                         if (selected === null) {
                             if (!p) return;
 
@@ -128,7 +136,7 @@ export default function Board() {
 
                         setBoard(nextBoard);
                         setMoves(nextMoves);
-                        setTurn('black');
+                        setTurn(playerColor === 'white' ? 'black' : 'white');
 
                         setSelected(null);
                         setPossibleMoves([]);
@@ -139,7 +147,7 @@ export default function Board() {
                         }
 
                         playBot(nextMoves, nextBoard);
-                        
+
                     }} className={`square ${(Math.floor(i / 8) + i) % 2 === 0 ? 'dark' : 'light'
                         } ${possibleMoves.includes(i) ? 'possible' : ''} ${error === i ? 'error' : ''}`}>
                         {p && <ChessPiece
