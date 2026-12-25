@@ -22,6 +22,9 @@ export default function Board({ level, playerColor }: Props) {
     const [selected, setSelected] = useState<number | null>(null)
     const [possibleMoves, setPossibleMoves] = useState<number[]>([])
     const [error, setError] = useState<number | null>(null)
+    const [castling, setCastling] = useState<[boolean, boolean, boolean, boolean]>([
+    true, true, true, true
+])
     const [turn, setTurn] = useState<'white' | 'black'>('white')
     const [moves, setMoves] = useState<string[]>([])
     const [loading, setLoading] = useState(false)
@@ -158,7 +161,7 @@ export default function Board({ level, playerColor }: Props) {
 
                                 const availableMoves = board
                                     .map((_, index) => index)
-                                    .filter(index => isValidMove({ board, from: i, to: index }) === true)
+                                    .filter(index => isValidMove({ board, from: i, to: index, castling }))
 
                                 setPossibleMoves(availableMoves)
                                 return
@@ -172,7 +175,7 @@ export default function Board({ level, playerColor }: Props) {
 
                                     const availableMoves = board
                                         .map((_, index) => index)
-                                        .filter(index => isValidMove({ board, from: i, to: index }) === true)
+                                        .filter(index => isValidMove({ board, from: i, to: index, castling }))
 
                                     setPossibleMoves(availableMoves)
                                     setError(null)
@@ -189,7 +192,8 @@ export default function Board({ level, playerColor }: Props) {
                                 const result = isValidMove({
                                     board,
                                     from: selected,
-                                    to: i
+                                    to: i,
+                                    castling
                                 })
 
                                 if (!result) {
@@ -209,7 +213,8 @@ export default function Board({ level, playerColor }: Props) {
                             const result = isValidMove({
                                 board,
                                 from: selected,
-                                to: i
+                                to: i,
+                                castling
                             })
 
                             if (!result) {
